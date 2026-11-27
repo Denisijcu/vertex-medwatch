@@ -1,0 +1,360 @@
+<mat-drawer-container class="app-shell" autosize>
+  <!-- Panel Deslizable: Guía del Usuario -->
+  <mat-drawer
+    #guideDrawer
+    mode="over"
+    position="end"
+    [opened]="guideOpen()"
+    (closedStart)="guideOpen.set(false)"
+    class="guide-drawer"
+  >
+    <div class="guide-header">
+      <div class="guide-title">
+        <mat-icon>menu_book</mat-icon>
+        <div>
+          <h2>{{ t().guide.title }}</h2>
+          <span>{{ t().guide.sub }}</span>
+        </div>
+      </div>
+      <button mat-icon-button (click)="guideOpen.set(false)" [matTooltip]="t().guide.close">
+        <mat-icon>close</mat-icon>
+      </button>
+    </div>
+
+    <mat-divider></mat-divider>
+
+    <div class="guide-content">
+      <mat-accordion multi>
+        <mat-expansion-panel expanded>
+          <mat-expansion-panel-header>
+            <mat-panel-title><mat-icon>filter_alt</mat-icon> {{ t().guide.s1Title }}</mat-panel-title>
+          </mat-expansion-panel-header>
+          <p class="guide-text">{{ t().guide.s1Text }}</p>
+          <ul class="guide-list">
+            @for (b of t().guide.s1Bullets; track b) {
+              <li>{{ b }}</li>
+            }
+          </ul>
+          <p class="guide-tip">{{ t().guide.s1Tip }}</p>
+        </mat-expansion-panel>
+
+        <mat-expansion-panel expanded>
+          <mat-expansion-panel-header>
+            <mat-panel-title><mat-icon>warning</mat-icon> {{ t().guide.s2Title }}</mat-panel-title>
+          </mat-expansion-panel-header>
+          <div class="fda-legend">
+            <div class="legend-item critical">
+              <strong>{{ t().guide.c1Title }}</strong>
+              <span>{{ t().guide.c1Desc }}</span>
+            </div>
+            <div class="legend-item warning">
+              <strong>{{ t().guide.c2Title }}</strong>
+              <span>{{ t().guide.c2Desc }}</span>
+            </div>
+            <div class="legend-item info">
+              <strong>{{ t().guide.c3Title }}</strong>
+              <span>{{ t().guide.c3Desc }}</span>
+            </div>
+          </div>
+        </mat-expansion-panel>
+
+        <mat-expansion-panel>
+          <mat-expansion-panel-header>
+            <mat-panel-title><mat-icon>psychology</mat-icon> {{ t().guide.s3Title }}</mat-panel-title>
+          </mat-expansion-panel-header>
+          <ol class="guide-list">
+            @for (step of t().guide.s3Steps; track step) {
+              <li>{{ step }}</li>
+            }
+          </ol>
+        </mat-expansion-panel>
+
+        <mat-expansion-panel>
+          <mat-expansion-panel-header>
+            <mat-panel-title><mat-icon>verified_user</mat-icon> {{ t().guide.s4Title }}</mat-panel-title>
+          </mat-expansion-panel-header>
+          <p class="guide-text">{{ t().guide.s4Text }}</p>
+        </mat-expansion-panel>
+      </mat-accordion>
+    </div>
+  </mat-drawer>
+
+  <!-- Contenido Principal -->
+  <mat-drawer-content class="main-content">
+    <mat-toolbar class="topbar">
+      <div class="brand-group">
+        <div class="brand-icon"><mat-icon>health_and_safety</mat-icon></div>
+        <div class="brand-text">
+          <span class="brand-name">Vertex-MedWatch</span>
+          <span class="brand-sub">{{ t().brandSub }}</span>
+        </div>
+      </div>
+
+      <span class="spacer"></span>
+
+      <div class="status-pill" [matTooltip]="t().motorTooltip">
+        <span class="dot"></span> {{ t().motorLabel }}
+      </div>
+
+      <!-- Switch de idioma ES / EN -->
+      <button mat-stroked-button class="lang-btn" (click)="toggleLang()" matTooltip="Switch Language / Cambiar Idioma">
+        <mat-icon>translate</mat-icon> {{ lang() === 'es' ? 'ES → EN' : 'EN → ES' }}
+      </button>
+
+      <button mat-flat-button class="guide-btn" (click)="toggleGuide()">
+        <mat-icon>help_outline</mat-icon> {{ t().guideBtn }}
+      </button>
+    </mat-toolbar>
+
+    @if (loadingList() || loadingTriage()) {
+      <mat-progress-bar mode="indeterminate" color="primary"></mat-progress-bar>
+    }
+
+    <div class="workspace">
+      <section class="kpi-grid">
+        <div class="kpi-card">
+          <span class="kpi-label">{{ t().kpiTotal }}</span>
+          <strong class="kpi-value">{{ totalCount() }}</strong>
+        </div>
+        <div class="kpi-card kpi-critical">
+          <span class="kpi-label">{{ t().kpiClass1 }}</span>
+          <strong class="kpi-value">{{ class1Count() }}</strong>
+        </div>
+        <div class="kpi-card">
+          <span class="kpi-label">{{ t().kpiDrugs }}</span>
+          <strong class="kpi-value">{{ drugCount() }}</strong>
+        </div>
+        <div class="kpi-card">
+          <span class="kpi-label">{{ t().kpiDevices }}</span>
+          <strong class="kpi-value">{{ deviceCount() }}</strong>
+        </div>
+      </section>
+
+      <mat-card appearance="outlined" class="filter-panel">
+        <div class="filters-row">
+          <mat-form-field appearance="outline" subscriptSizing="dynamic" class="search-field">
+            <mat-label>{{ t().searchLabel }}</mat-label>
+            <mat-icon matPrefix>search</mat-icon>
+            <input
+              matInput
+              [ngModel]="query()"
+              (ngModelChange)="query.set($event)"
+              (keyup.enter)="loadRecalls()"
+              [placeholder]="t().searchPlaceholder"
+            />
+            @if (query()) {
+              <button mat-icon-button matSuffix (click)="clearSearch()" [matTooltip]="t().clearSearch">
+                <mat-icon>close</mat-icon>
+              </button>
+            }
+          </mat-form-field>
+
+          <mat-form-field appearance="outline" subscriptSizing="dynamic">
+            <mat-label>{{ t().catLabel }}</mat-label>
+            <mat-select [ngModel]="category()" (ngModelChange)="category.set($event); loadRecalls()">
+              <mat-option value="ALL">{{ t().catAll }}</mat-option>
+              <mat-option value="DRUG">{{ t().catDrug }}</mat-option>
+              <mat-option value="DEVICE">{{ t().catDevice }}</mat-option>
+            </mat-select>
+          </mat-form-field>
+
+          <mat-form-field appearance="outline" subscriptSizing="dynamic">
+            <mat-label>{{ t().classLabel }}</mat-label>
+            <mat-select [ngModel]="fdaClass()" (ngModelChange)="fdaClass.set($event); loadRecalls()">
+              <mat-option value="ALL">{{ t().classAll }}</mat-option>
+              <mat-option value="Class I">{{ t().class1Opt }}</mat-option>
+              <mat-option value="Class II">{{ t().class2Opt }}</mat-option>
+              <mat-option value="Class III">{{ t().class3Opt }}</mat-option>
+            </mat-select>
+          </mat-form-field>
+
+          <button mat-flat-button color="primary" class="filter-submit" (click)="loadRecalls()">
+            <mat-icon>tune</mat-icon> {{ t().filterBtn }}
+          </button>
+        </div>
+
+        <div class="presets-row">
+          <span class="presets-label">{{ t().presetsLabel }}</span>
+          <button mat-stroked-button class="preset-chip critical" (click)="applyPreset('class1')">
+            <mat-icon>priority_high</mat-icon> {{ t().presetClass1 }}
+          </button>
+          <button mat-stroked-button class="preset-chip" (click)="applyPreset('contamination')">
+            {{ t().presetContam }}
+          </button>
+          <button mat-stroked-button class="preset-chip" (click)="applyPreset('sterility')">
+            {{ t().presetSterility }}
+          </button>
+          <button mat-stroked-button class="preset-chip" (click)="applyPreset('devices')">
+            {{ t().presetDevices }}
+          </button>
+          <button mat-button class="preset-reset" (click)="applyPreset('reset')">
+            <mat-icon>restart_alt</mat-icon> {{ t().presetReset }}
+          </button>
+        </div>
+      </mat-card>
+
+      @if (errorMsg()) {
+        <div class="error-banner">
+          <mat-icon>error_outline</mat-icon>
+          <span>{{ errorMsg() }}</span>
+        </div>
+      }
+
+      <div class="split-grid">
+        <section class="feed-col">
+          @for (item of recalls(); track item.record_hash) {
+            <mat-card
+              appearance="outlined"
+              class="recall-card"
+              [class.sev-critical]="getClassSeverity(item.classification) === 'critical'"
+              [class.sev-warning]="getClassSeverity(item.classification) === 'warning'"
+              [class.sev-info]="getClassSeverity(item.classification) === 'info'"
+              [class.selected]="selectedRecallId() === item.recall_number"
+            >
+              <div class="card-top">
+                <div class="id-block">
+                  <span class="recall-id">{{ item.recall_number }}</span>
+                  <span class="firm-name">{{ item.recalling_firm }}</span>
+                  <span class="state-tag">{{ item.state }}</span>
+                </div>
+                <div class="badges">
+                  <span class="pill" [class]="'pill-' + getClassSeverity(item.classification)">
+                    {{ item.classification }}
+                  </span>
+                  <span class="pill pill-cat">{{ item.category }}</span>
+                </div>
+              </div>
+
+              <p class="product-desc">{{ item.product_description }}</p>
+
+              <div class="detail-box">
+                <p><strong>{{ t().reasonLabel }}</strong> {{ item.reason_for_recall }}</p>
+                <p><strong>{{ t().distLabel }}</strong> {{ item.distribution_pattern }} · <strong>{{ t().reportLabel }}</strong> {{ item.report_date }}</p>
+              </div>
+
+              <div class="card-footer">
+                <span class="hash-preview" [matTooltip]="'SHA-256: ' + item.record_hash">
+                  <mat-icon>fingerprint</mat-icon> {{ item.record_hash.slice(0, 12) }}…
+                </span>
+                <button
+                  mat-flat-button
+                  color="primary"
+                  [disabled]="loadingTriage()"
+                  (click)="triggerTriage(item)"
+                >
+                  <mat-icon>psychology</mat-icon> {{ t().runTriageBtn }}
+                </button>
+              </div>
+            </mat-card>
+          } @empty {
+            <mat-card appearance="outlined" class="empty-state">
+              <mat-icon>search_off</mat-icon>
+              <h3>{{ t().emptyTitle }}</h3>
+              <p>{{ t().emptyDesc }}</p>
+              <button mat-stroked-button color="primary" (click)="applyPreset('reset')">
+                {{ t().emptyBtn }}
+              </button>
+            </mat-card>
+          }
+        </section>
+
+        <aside class="triage-col">
+          <mat-card appearance="outlined" class="triage-panel">
+            <div class="triage-header">
+              <div class="triage-title">
+                <mat-icon>verified_user</mat-icon>
+                <div>
+                  <h2>{{ t().triageTitle }}</h2>
+                  <span>{{ t().triageSub }}</span>
+                </div>
+              </div>
+              @if (triageResult()?.valid_json) {
+                <button
+                  mat-stroked-button
+                  (click)="exportTriageJson()"
+                  [matTooltip]="t().exportTooltip"
+                >
+                  <mat-icon>download</mat-icon> {{ t().exportJson }}
+                </button>
+              }
+            </div>
+
+            <mat-divider></mat-divider>
+
+            @if (loadingTriage()) {
+              <div class="triage-loading">
+                <mat-icon class="spin">autorenew</mat-icon>
+                <p>{{ t().triageLoading }}</p>
+              </div>
+            } @else if (triageResult(); as res) {
+              @if (res.valid_json && res.triage; as tr) {
+                <div class="triage-body">
+                  <div class="risk-banner" [class.high]="tr.risk_score >= 80" [class.med]="tr.risk_score >= 50 && tr.risk_score < 80">
+                    <div>
+                      <span class="risk-label">{{ t().riskLabel }}</span>
+                      <div class="risk-num">{{ tr.risk_score }}<span>/100</span></div>
+                    </div>
+                    <div class="quarantine-badge" [class.alert]="tr.requires_immediate_quarantine">
+                      <mat-icon>{{ tr.requires_immediate_quarantine ? 'gpp_maybe' : 'check_circle' }}</mat-icon>
+                      {{ tr.requires_immediate_quarantine ? t().quarantineNow : t().monitoringStd }}
+                    </div>
+                  </div>
+
+                  <div class="meta-grid">
+                    <div><span>{{ t().metaId }}</span><strong>{{ tr.recall_id }}</strong></div>
+                    <div><span>{{ t().metaClass }}</span><strong>{{ tr.fda_class }}</strong></div>
+                    <div><span>{{ t().metaFirm }}</span><strong>{{ tr.recalling_firm }}</strong></div>
+                    <div><span>{{ t().metaScope }}</span><strong>{{ tr.distribution_scope }}</strong></div>
+                  </div>
+
+                  <div class="section-block">
+                    <h4>{{ t().lotsTitle }}</h4>
+                    <p class="lots-box">{{ tr.affected_lots }}</p>
+                  </div>
+
+                  <div class="section-block">
+                    <h4>{{ t().summaryTitle }}</h4>
+                    <p>{{ tr.clinical_summary }}</p>
+                  </div>
+
+                  <div class="section-block">
+                    <h4>{{ t().protocolTitle }}</h4>
+                    <ol class="protocol-steps">
+                      @for (step of tr.action_protocol; track step) {
+                        <li>{{ step }}</li>
+                      }
+                    </ol>
+                  </div>
+
+                  <div class="ledger-box">
+                    <div class="ledger-top">
+                      <span><mat-icon>lock</mat-icon> {{ t().ledgerTitle }}</span>
+                      <button mat-icon-button (click)="copyHash(res.record_hash)" [matTooltip]="t().copyHashTooltip">
+                        <mat-icon>content_copy</mat-icon>
+                      </button>
+                    </div>
+                    <code>{{ res.record_hash }}</code>
+                  </div>
+                </div>
+              } @else {
+                <div class="raw-fallback">
+                  <p>{{ t().rawFallback }}</p>
+                  <pre>{{ res.raw_output }}</pre>
+                </div>
+              }
+            } @else {
+              <div class="triage-empty">
+                <mat-icon>radar</mat-icon>
+                <h3>{{ t().readyTitle }}</h3>
+                <p>{{ t().readyDesc }}</p>
+                <button mat-button color="primary" (click)="toggleGuide()">
+                  <mat-icon>menu_book</mat-icon> {{ t().viewGuideBtn }}
+                </button>
+              </div>
+            }
+          </mat-card>
+        </aside>
+      </div>
+    </div>
+  </mat-drawer-content>
+</mat-drawer-container>
