@@ -1,7 +1,4 @@
 
-### 3. README del Proyecto (`E:\vertex-medwatch\README.md`)
-
-```markdown
 # Vertex-MedWatch
 
 Sistema local de farmacovigilancia, auditoría de lotes y triage regulatorio **100% offline**, desarrollado por **Vertex Coders LLC**.
@@ -132,8 +129,3 @@ Desarrollado por **Denis Sánchez Leyva** — **Vertex Coders LLC**
 
 ```
 
----
-
-Prueba correr `.\start-medwatch.ps1` desde `E:\vertex-medwatch` para verificar que levante ambas consolas al vuelo. Cuando quieras seguir con la siguiente vertical de Data.gov (**`Vertex-GovSec`** o **`Vertex-GovBid`**), solo avisa y arrancamos la ingesta.
-
-```
